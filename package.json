@@ -1,0 +1,24 @@
+{
+  "name": "@li-langverse/li-api-kit",
+  "version": "0.1.0",
+  "description": "Li API kit — TTS middleware, service registry, unified gateway sketch",
+  "type": "module",
+  "license": "GPL-3.0-or-later",
+  "exports": {
+    ".": "./dist/index.js",
+    "./gateway": "./dist/gateway/server.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/gateway/server.js",
+    "test": "npm run build && node --test dist/**/*.test.js",
+    "test:e2e": "npm run build && node --test dist/e2e-gateway.test.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.7.0"
+  }
+}
