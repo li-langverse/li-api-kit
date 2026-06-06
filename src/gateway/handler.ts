@@ -5,13 +5,27 @@ import { ServiceRegistry, proxyToService } from "../registry.js";
 import { TtsClient } from "../tts-client.js";
 import { meterAfterRequest } from "../token-economics.js";
 
+function ttsProductId(serviceId: ServiceId): string {
+  if (serviceId === "li-books-gateway") return "li-books";
+  if (serviceId === "li-secrets-api") return "vault-api";
+  return serviceId;
+}
+
 const ROUTES: { prefix: string; serviceId: ServiceId; operation: string | ((path: string) => string) }[] = [
   { prefix: "/v1/sec-agent", serviceId: "sec-agent", operation: "infer" },
   { prefix: "/v1/search", serviceId: "search-gateway", operation: "search" },
   { prefix: "/v1/vault", serviceId: "vault-api", operation: "vault_read" },
+  { prefix: "/v1/secrets", serviceId: "li-secrets-api", operation: "secrets_crud" },
   { prefix: "/v1/mail", serviceId: "li-mail", operation: "mail_summarize" },
   { prefix: "/v1/books", serviceId: "li-books-gateway", operation: booksOperation },
 ];
+
+/** Public route catalog for klaut.pro portal + klaut-mcp (no TTS). */
+export const KLAUT_ROUTE_CATALOG = ROUTES.map((r) => ({
+  prefix: r.prefix,
+  service: r.serviceId,
+  product_id: ttsProductId(r.serviceId),
+}));
 
 function booksOperation(pathname: string): string {
   if (pathname.includes("/law/search")) return "law_rag_query";
@@ -21,10 +35,6 @@ function booksOperation(pathname: string): string {
 
 function resolveOperation(route: (typeof ROUTES)[number], pathname: string): string {
   return typeof route.operation === "function" ? route.operation(pathname) : route.operation;
-}
-
-function ttsProductId(serviceId: ServiceId): string {
-  return serviceId === "li-books-gateway" ? "li-books" : serviceId;
 }
 
 function poolFromRequest(req: IncomingMessage): string | null {
@@ -51,6 +61,18 @@ export function createGatewayHandler(config: ApiKitConfig, tts: TtsClient) {
     if (url.pathname === "/healthz") {
       res.writeHead(200, { "Content-Type": "application/json" });
       res.end(JSON.stringify({ ok: true }));
+      return;
+    }
+
+    if (url.pathname === "/v1/klaut/routes" && req.method === "GET") {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(
+        JSON.stringify({
+          platform: "klaut.pro",
+          routes: KLAUT_ROUTE_CATALOG,
+          discovery: "/v1/klaut/routes",
+        })
+      );
       return;
     }
 
