@@ -9,6 +9,7 @@ const cfg: ApiKitConfig = {
     "sec-agent": { baseUrl: "http://sec:8081" },
     "search-gateway": { baseUrl: "http://search:8082" },
     "vault-api": { baseUrl: "http://vault:8083" },
+    "li-secrets-api": { baseUrl: "http://secrets:8083" },
     "li-mail": { baseUrl: "http://mail:8084", stub: true },
     "li-books-gateway": { baseUrl: "http://books:8092", stub: true },
   },
