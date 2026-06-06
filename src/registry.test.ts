@@ -10,6 +10,7 @@ const cfg: ApiKitConfig = {
     "search-gateway": { baseUrl: "http://search:8082" },
     "vault-api": { baseUrl: "http://vault:8083" },
     "li-mail": { baseUrl: "http://mail:8084", stub: true },
+    "li-research": { baseUrl: "http://research:8085", stub: true },
   },
 };
 
@@ -25,5 +26,13 @@ describe("ServiceRegistry", () => {
     const json = await res.json();
     assert.equal(json.stub, true);
     assert.equal(json.service, "li-mail");
+  });
+
+  it("li-research returns stub response", async () => {
+    const reg = new ServiceRegistry(cfg);
+    const res = await proxyToService(reg, "li-research", "/papers");
+    const json = await res.json();
+    assert.equal(json.stub, true);
+    assert.equal(json.service, "li-research");
   });
 });
