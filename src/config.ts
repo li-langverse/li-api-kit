@@ -2,7 +2,8 @@ export type ServiceId =
   | "sec-agent"
   | "search-gateway"
   | "vault-api"
-  | "li-mail";
+  | "li-mail"
+  | "li-books-gateway";
 
 export interface ServiceEntry {
   baseUrl: string;
@@ -34,6 +35,10 @@ export function loadConfigFromEnv(): ApiKitConfig {
     "li-mail": {
       baseUrl: process.env.LI_MAIL_URL ?? "http://127.0.0.1:8084",
       stub: true,
+    },
+    "li-books-gateway": {
+      baseUrl: process.env.LI_BOOKS_GATEWAY_URL ?? "http://127.0.0.1:8092",
+      stub: process.env.LI_BOOKS_GATEWAY_STUB !== "0",
     },
   };
 

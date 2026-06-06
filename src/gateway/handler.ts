@@ -5,12 +5,27 @@ import { ServiceRegistry, proxyToService } from "../registry.js";
 import { TtsClient } from "../tts-client.js";
 import { meterAfterRequest } from "../token-economics.js";
 
-const ROUTES: { prefix: string; serviceId: ServiceId; operation: string }[] = [
+const ROUTES: { prefix: string; serviceId: ServiceId; operation: string | ((path: string) => string) }[] = [
   { prefix: "/v1/sec-agent", serviceId: "sec-agent", operation: "infer" },
   { prefix: "/v1/search", serviceId: "search-gateway", operation: "search" },
   { prefix: "/v1/vault", serviceId: "vault-api", operation: "vault_read" },
   { prefix: "/v1/mail", serviceId: "li-mail", operation: "mail_summarize" },
+  { prefix: "/v1/books", serviceId: "li-books-gateway", operation: booksOperation },
 ];
+
+function booksOperation(pathname: string): string {
+  if (pathname.includes("/law/search")) return "law_rag_query";
+  if (pathname.includes("/parse") || pathname.includes("/receipts")) return "receipt_parse";
+  return "chat_turn";
+}
+
+function resolveOperation(route: (typeof ROUTES)[number], pathname: string): string {
+  return typeof route.operation === "function" ? route.operation(pathname) : route.operation;
+}
+
+function ttsProductId(serviceId: ServiceId): string {
+  return serviceId === "li-books-gateway" ? "li-books" : serviceId;
+}
 
 function poolFromRequest(req: IncomingMessage): string | null {
   const h = req.headers["x-pool-id"];
@@ -55,9 +70,11 @@ export function createGatewayHandler(config: ApiKitConfig, tts: TtsClient) {
       return;
     }
 
+    const operation = resolveOperation(route, url.pathname);
+    const productId = ttsProductId(route.serviceId);
     const auth = await tts.authorize(poolId, {
-      product_id: route.serviceId,
-      operation: route.operation,
+      product_id: productId,
+      operation,
       estimated_tokens: 10,
     });
     if (!auth.authorized) {
@@ -76,8 +93,8 @@ export function createGatewayHandler(config: ApiKitConfig, tts: TtsClient) {
 
     await meterAfterRequest(tts, {
       poolId,
-      productId: route.serviceId,
-      operation: route.operation,
+      productId,
+      operation,
       tokens: 10,
       idempotencyKey: idempotencyKey(req),
       requestId: auth.request_id,
@@ -91,4 +108,4 @@ export function createGatewayHandler(config: ApiKitConfig, tts: TtsClient) {
     res.end(body);
   };
 }
-
+
