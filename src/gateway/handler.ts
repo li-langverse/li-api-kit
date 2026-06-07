@@ -10,6 +10,7 @@ const ROUTES: { prefix: string; serviceId: ServiceId; operation: string }[] = [
   { prefix: "/v1/search", serviceId: "search-gateway", operation: "search" },
   { prefix: "/v1/vault", serviceId: "vault-api", operation: "vault_read" },
   { prefix: "/v1/mail", serviceId: "li-mail", operation: "mail_summarize" },
+  { prefix: "/v1/research", serviceId: "li-research", operation: "research_query" },
 ];
 
 function poolFromRequest(req: IncomingMessage): string | null {
